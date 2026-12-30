@@ -39,7 +39,7 @@ async function hero(c) {
 function choose(accept, multiple) { return new Promise((ok) => { const i = document.createElement("input"); i.type = "file"; if (accept) i.accept = accept; i.multiple = !!multiple; i.style.display = "none"; i.id = "file"; document.body.append(i); i.onchange = () => { ok([...i.files]); i.remove(); }; i.oncancel = () => { ok([]); i.remove(); }; i.click(); }); }
 let busy = false;
 async function loadDemos(files) {
-  if (busy || !files.length) return; busy = true; let last = null;
+  if (busy || !files.length) return; busy = true; let last = null; $("#toast").classList.remove("on");
   try { for (const [i, f] of files.entries()) { const box = $("#load"), say = (t, p) => { const el = $("#load"); if (el) el.innerHTML = `<div class="prog"><i style="width:${Math.round(p * 100)}%"></i></div><p class="sm dim">${files.length > 1 ? `${i + 1}/${files.length}. ` : ""}${t}</p>`; }; if (box) box.scrollIntoView({ block: "center" }); say("Fayl o'qilmoqda", 0);
       try { const id = `${f.name}:${f.size}`, old = S.games.find((g) => g.id === id); if (old) { last = old; continue; }
         const raw = await new Promise((ok, no) => { const w = new Worker(new URL("./worker.js", import.meta.url)); w.onmessage = ({ data: d }) => { if (d.progress !== undefined) say(d.progress < 1 ? "Fayl o'qilmoqda" : "O'yin tahlil qilinmoqda", d.progress * .7); else { w.terminate(); d.out ? ok(d.out) : (console.error(d.detail), no(d.error)); } }; w.onerror = (e) => { w.terminate(); console.error(e.message); no("memory"); }; w.postMessage({ file: f, step: 8 }); });
