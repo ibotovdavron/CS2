@@ -1,0 +1,46 @@
+# Yangi CS2 o'yinlarini topib, shifrlangan tahlilini avto-malumot branchiga qo'yadi.
+# Maxfiy qiymatlar kiritilmaguncha hech narsa qilmaydi.
+name: Oyinlarni avtomatik yuklash
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: avto
+  cancel-in-progress: false
+jobs:
+  avto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: avto
+      - name: Oldingi ro'yxat
+        run: |
+          mkdir -p "$RUNNER_TEMP/m"
+          if git fetch --depth 1 origin avto-malumot 2>/dev/null; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/m"; fi
+      - name: Yangi o'yinlar
+        id: ish
+        run: node avto/boshla.mjs "$RUNNER_TEMP/m"
+        env:
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
+          STEAM_ID: ${{ secrets.STEAM_ID }}
+          STEAM_AUTH_CODE: ${{ secrets.STEAM_AUTH_CODE }}
+          STEAM_SHARE_CODE: ${{ secrets.STEAM_SHARE_CODE }}
+          BOT_LOGIN: ${{ secrets.BOT_LOGIN }}
+          BOT_PAROL: ${{ secrets.BOT_PAROL }}
+          LAHZA_KALIT: ${{ secrets.LAHZA_KALIT }}
+      - name: Saqlash
+        if: steps.ish.outputs.tayyor == '1'
+        run: |
+          git switch --orphan avto-malumot-yangi
+          git rm -rfq --cached . 2>/dev/null || true
+          git --work-tree="$RUNNER_TEMP/m" add -A
+          git -c user.name=lahza-avto -c user.email=actions@users.noreply.github.com commit -qm "Shifrlangan o'yinlar"
+          git push -qf origin HEAD:avto-malumot

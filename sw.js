@@ -1,5 +1,5 @@
 // Internetsiz ham ochilishi uchun. Sahifa va kod: avval tarmoq; og'ir kutubxonalar: avval xotira.
-const V = "lahza-2", CORE = ["./", "index.html", "app.css", "manifest.webmanifest", "namuna.bin", "js/app.js", "js/analyze.js", "js/scene.js", "js/montage.js", "js/music.js", "js/video.js", "js/store.js", "js/worker.js"], HEAVY = /\/(vendor|fonts|icons)\//;
+const V = "lahza-2", CORE = ["./", "index.html", "app.css", "manifest.webmanifest", "namuna.bin", "js/app.js", "js/analyze.js", "js/scene.js", "js/montage.js", "js/music.js", "js/video.js", "js/store.js", "js/avto.js", "js/worker.js"], HEAVY = /\/(vendor|fonts|icons)\//;
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(V).then((c) => c.addAll(CORE))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== V && x !== "lahza-ulash" && !x.includes("eski")).map((x) => caches.delete(x)))).then(() => clients.claim())));
 // Android dagi "Ulashish" orqali kelgan demo: sahifa ochilguncha shu telefonda turadi, tarmoqqa chiqmaydi.

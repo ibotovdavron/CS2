@@ -8,6 +8,7 @@ CS2 demosi yoki o'yin videosidan momentlarni topib, shablonli montaj qiladigan b
 - `js/music.js` - 4 ta o'z ritmimiz, foydalanuvchi qo'shig'ining ritmini aniqlash
 - `js/video.js` - video o'qish, qizil ramkadagi killarni topish, MP4 yig'ish
 - `vendor/demo_wasm*` - demo o'qigich, manbasi `manba/demo-wasm` da
+- `js/avto.js`, `avto/`, `.github/workflows/avto.yml` - ixtiyoriy avtomatik yuklash: GitHub Actions yangi o'yinni tahlil qilib, shifrlab `avto-malumot` branchiga qo'yadi. GitHub Secrets kiritilmaguncha ishlamaydi
 - `namuna.bin` - ism va steamid larsiz namuna o'yin
 
 Sinovlar: `node tests/demo.mjs <demo.dem>`, `node tests/ui.mjs <demo> <video> <musiqa> <papka>`, `node tests/steam.mjs <demo.dem.bz2> <papka>`
