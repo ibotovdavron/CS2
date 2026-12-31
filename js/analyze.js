@@ -9,7 +9,7 @@ const SNIPER = ["awp", "ssg08", "scar20", "g3sg1"], PISTOL = ["deagle", "usp_sil
 export function pack({ meta, ticks, who, pos }, info = {}) {
   const m = JSON.parse(meta), n = ticks.length, xy = new Int16Array(n * 4), hp = new Uint8Array(n);
   for (let i = 0; i < n; i++) { xy[i * 4] = pos[i * 5]; xy[i * 4 + 1] = pos[i * 5 + 1]; xy[i * 4 + 2] = pos[i * 5 + 2]; xy[i * 4 + 3] = Math.round(pos[i * 5 + 3] * 10); hp[i] = Math.max(0, Math.min(255, pos[i * 5 + 4])); }
-  const name = Object.fromEntries(m.players.map((p) => [p.id, p.name])), idx = Object.fromEntries(m.index.map((id, i) => [id, i])), at = (id) => idx[id] ?? -1, ev = [];
+  const name = Object.fromEntries(m.players.map((p) => [p.id, p.name])), idx = Object.fromEntries(m.index.map((id, i) => [id, i])), at = (id) => idx[id] ?? -1, ev = [], thrown = [], FLY = { smoke: 10, flash: 4, he: 4, fire2: 4 }; // necha soniyagacha uchishi mumkin
   for (const e of m.events) if (e.e === "player_death" || e.e === "player_hurt") { for (const k of ["user", "attacker"]) if (e[k + "_steamid"] && e[k + "_name"]) name[e[k + "_steamid"]] ||= e[k + "_name"]; }
   let start = 0; for (const e of m.events) if (["begin_new_match", "round_announce_match_start"].includes(e.e)) start = Math.max(start, e.e === "begin_new_match" || !start ? e.t : start);
   const P3 = (e, k) => [Math.round(e[k + "_X"] ?? 0), Math.round(e[k + "_Y"] ?? 0)];
@@ -19,7 +19,7 @@ export function pack({ meta, ticks, who, pos }, info = {}) {
     switch (e.e) {
       case "player_death": ev.push({ k: "kill", t: e.t, a, u, s: at(e.assister_steamid), w: e.weapon, hs: !!e.headshot, wb: e.penetrated > 0, ns: !!e.noscope && SNIPER.includes(e.weapon), sm: !!e.thrusmoke, bl: !!e.attackerblind, af: !!e.assistedflash, at: e.attacker_team_num, ut: e.user_team_num, d: e.distance ? Math.round(e.distance) : 0, ap: P3(e, "attacker"), up: P3(e, "user") }); break;
       case "player_hurt": ev.push({ k: "hurt", t: e.t, a, u, dmg: Math.min(100, e.dmg_health || 0), hp: e.health, at: e.attacker_team_num, ut: e.user_team_num, w: e.weapon }); break;
-      case "weapon_fire": if (!/grenade|flashbang|molotov|decoy|c4|knife|bayonet/.test(e.weapon)) ev.push({ k: "fire", t: e.t, u, p: P3(e, "user"), yaw: Math.round((e.user_yaw ?? 0) * 10) }); break;
+      case "weapon_fire": { const k = { smokegrenade: "smoke", flashbang: "flash", hegrenade: "he", molotov: "fire2", incgrenade: "fire2" }[String(e.weapon).replace("weapon_", "")]; if (k) thrown.push({ k, u, t: e.t, p: P3(e, "user") }); } if (!/grenade|flashbang|molotov|decoy|c4|knife|bayonet/.test(e.weapon)) ev.push({ k: "fire", t: e.t, u, p: P3(e, "user"), yaw: Math.round((e.user_yaw ?? 0) * 10) }); break;
       case "smokegrenade_detonate": case "inferno_startburn": case "flashbang_detonate": case "hegrenade_detonate": ev.push({ k: { smokegrenade_detonate: "smoke", inferno_startburn: "fire2", flashbang_detonate: "flash", hegrenade_detonate: "he" }[e.e], t: e.t, u, p: [Math.round(e.x), Math.round(e.y)], id: e.entityid }); break;
       case "smokegrenade_expired": case "inferno_expire": ev.push({ k: "off", t: e.t, id: e.entityid }); break;
       case "round_start": ev.push({ k: "rs", t: e.t }); break;
@@ -31,6 +31,7 @@ export function pack({ meta, ticks, who, pos }, info = {}) {
     }
   }
   ev.sort((a, b) => a.t - b.t);
+  for (const e of ev) if (FLY[e.k] && e.u >= 0) { const i = thrown.findIndex((x) => x.k === e.k && x.u === e.u && x.t <= e.t && e.t - x.t < TICK * FLY[e.k]); if (i >= 0) { const [x] = thrown.splice(i, 1); e.f = x.p; e.ft = x.t; } } // qayerdan tashlangani
   if (!ev.some((e) => e.k === "end")) throw "no_rounds";
   return { v: 1, id: info.id, date: info.date || 0, file: info.file || "", map: m.header.map_name || "?", players: m.index.map((id) => ({ id, name: name[id] || "O'yinchi" })), t: ticks, who, xy, hp, ev };
 }
@@ -109,10 +110,17 @@ export function moments(g, p) {
 }
 /** Bir o'yinchining hamma saqlangan o'yinlari bo'yicha jamlanma. list: [{g, p}] */
 export function career(list) {
-  const T = { games: 0, win: 0, lose: 0, draw: 0, rounds: 0, k: 0, d: 0, a: 0, hs: 0, dmg: 0, kast: 0, fk: 0, fd: 0, cw: 0, cl: 0, flash: 0, trades: 0, multi: { 2: 0, 3: 0, 4: 0, 5: 0 }, maps: {}, weapons: {}, form: [], rec: {} };
+  const T = { games: 0, win: 0, lose: 0, draw: 0, rounds: 0, k: 0, d: 0, a: 0, hs: 0, dmg: 0, kast: 0, fk: 0, fd: 0, cw: 0, cl: 0, flash: 0, trades: 0, multi: { 2: 0, 3: 0, 4: 0, 5: 0 }, maps: {}, weapons: {}, form: [], rec: {} }; let streak = 0;
   for (const { g, p } of [...list].sort((x, y) => x.g.date - y.g.date)) { const s = g.stats[p], [a, b] = score(g, p), res = a > b ? "win" : a < b ? "lose" : "draw", R = g.rounds.length; T.games++; T[res]++; T.rounds += R; for (const k of ["k", "d", "a", "hs", "dmg", "fk", "fd", "cw", "cl", "flash", "trades"]) T[k] += s[k]; T.kast += s.kastN; for (const k in s.multi) T.multi[k] += s.multi[k]; for (const w in s.weapons) { const n = weaponName(w); T.weapons[n] = (T.weapons[n] || 0) + s.weapons[w]; }
-    const m = T.maps[g.map] ||= { games: 0, win: 0, k: 0, d: 0 }; m.games++; m.win += res === "win"; m.k += s.k; m.d += s.d; T.form.push({ id: g.id, rating: s.rating, res }); for (const [k, v] of [["k", s.k], ["adr", s.adr], ["rating", s.rating], ["hsp", s.k >= 10 ? s.hsp : 0]]) if (v > (T.rec[k]?.v ?? 0)) T.rec[k] = { v, id: g.id, map: g.map }; }
+    const m = T.maps[g.map] ||= { games: 0, win: 0, k: 0, d: 0, dmg: 0, rounds: 0, ct: 0, ctw: 0, t: 0, tw: 0, best: null }; m.games++; m.win += res === "win"; m.k += s.k; m.d += s.d; m.dmg += s.dmg; m.rounds += R; for (const r of g.rounds) if (r.side[p]) { const c = r.side[p] === 3 ? "ct" : "t"; m[c]++; if (r.winner === r.side[p]) m[c + "w"]++; } if (!m.best || s.rating > m.best.v) m.best = { v: s.rating, id: g.id }; streak = res === "win" ? streak + 1 : 0; T.form.push({ id: g.id, rating: s.rating, res }); for (const [k, v] of [["k", s.k], ["adr", s.adr], ["rating", s.rating], ["hsp", s.k >= 10 ? s.hsp : 0], ["kd", s.kd], ["ace", s.multi[5]], ["clutch", s.cw], ["streak", streak > 1 ? streak : 0]]) if (v > (T.rec[k]?.v ?? 0)) T.rec[k] = { v, id: g.id, map: g.map }; }
   const R = T.rounds || 1; return { ...T, kd: T.d ? T.k / T.d : T.k, hsp: T.k ? T.hs / T.k * 100 : 0, adr: T.dmg / R, kpr: T.k / R, kastp: T.kast / R * 100, rating: T.form.reduce((q, f) => q + f.rating, 0) / (T.form.length || 1) };
 }
+/** Boshqa o'yinchilar: kim bilan nechta o'yin umumiy, ko'pidan boshlab. list: [{g, p}] */
+export function known(list) {
+  const K = {}; for (const { g, p } of [...list].sort((x, y) => x.g.date - y.g.date)) g.players.forEach((q, i) => { if (i === p || !g.stats[i].side) return; const k = K[q.id] ||= { id: q.id, list: [], me: [] }; k.name = q.name; k.list.push({ g, p: i }); k.me.push({ g, p }); });
+  return Object.values(K).sort((a, b) => b.list.length - a.list.length);
+}
+/** Raunddagi asosiy voqealar: kill va bomba. */
+export const beatsOf = (g, r) => g.ev.filter((e) => ["kill", "plant", "defuse", "boom"].includes(e.k) && e.t >= r.start && e.t <= r.stop);
 /** Demoga "egasi kim" deb taklif: avval tanlangan steamid, bo'lmasa null. */
 export const mine = (g, ids) => g.players.findIndex((p) => ids.includes(p.id));
