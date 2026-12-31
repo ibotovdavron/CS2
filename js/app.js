@@ -92,8 +92,9 @@ async function avtoSync(loud) {
 /** Ulashish orqali kelgan demolar. */
 async function takeShared() {
   const q = new URLSearchParams(location.search).get("ulash"); if (!q) return; history.replaceState(null, "", location.pathname); const c = await caches.open("lahza-ulash"), F = [];
-  for (const k of await c.keys()) { const r = await c.match(k); F.push(new File([await r.blob()], decodeURIComponent(r.headers.get("x-nom") || "demo.dem"), { lastModified: +r.headers.get("x-vaqt") || Date.now() })); }
-  if (F.length) { try { await loadDemos(F); } finally { await caches.delete("lahza-ulash"); } } else show("Ulashilgan fayl kelmadi. «Demo faylni ochish» orqali tanlang.");
+  for (const k of await c.keys()) { const r = await c.match(k); F.push(new File([await r.blob()], decodeURIComponent(r.headers.get("x-nom") || "demo.dem"), { type: r.headers.get("x-tur") || "", lastModified: +r.headers.get("x-vaqt") || Date.now() })); }
+  const vid = (f) => /^video\//.test(f.type) || /\.(mp4|mov|webm|mkv)$/i.test(f.name), D = F.filter((f) => !vid(f));
+  if (F.length) { try { if (D.length) await loadDemos(D); for (const f of F.filter(vid)) await clipSheet(await V.openClip(f)); } finally { await caches.delete("lahza-ulash"); } } else show("Ulashilgan fayl kelmadi. «Demo faylni ochish» orqali tanlang.");
 }
 
 // ------------------------------------------------------------------ bitta o'yin

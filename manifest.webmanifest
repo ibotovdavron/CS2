@@ -40,7 +40,12 @@
       ".dem",
       ".bz2",
       ".gz",
-      ".zst"
+      ".zst",
+      "video/*",
+      ".mp4",
+      ".mov",
+      ".webm",
+      ".mkv"
      ]
     }
    ]
