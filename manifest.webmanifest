@@ -19,5 +19,31 @@
    "type": "image/png",
    "purpose": "any maskable"
   }
- ]
+ ],
+ "id": "./",
+ "share_target": {
+  "action": "./ulash",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "demo",
+     "accept": [
+      "application/x-bzip2",
+      "application/bzip2",
+      "application/x-bzip",
+      "application/gzip",
+      "application/x-gzip",
+      "application/zstd",
+      "application/octet-stream",
+      ".dem",
+      ".bz2",
+      ".gz",
+      ".zst"
+     ]
+    }
+   ]
+  }
+ }
 }

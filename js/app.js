@@ -8,7 +8,7 @@ import * as DB from "./store.js";
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), pref = DB.pref;
 const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`, I = { back: svg('<path d="M15 5l-7 7 7 7"/>'), games: svg('<path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/>'), film: svg('<path d="M4 9h16v11H4zM4 9l15-5 1 4M9 7.4l2 1.6M14 5.7l2 1.8"/>'), stat: svg('<path d="M5 20V11M12 20V4M19 20v-6"/>'), help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 17h.01"/>'), play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg>', plus: svg('<path d="M12 5v14M5 12h14"/>'), ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>') };
 const ERR = { not_demo: "Bu CS2 demo fayli emas. Kengaytmasi .dem, .dem.bz2, .dem.gz yoki .dem.zst bo'lsin.", csgo: "Bu eski CS:GO demosi. Faqat CS2 demolari o'qiladi.", broken: "Fayl to'liq yuklanmagan yoki buzilgan. Demoni qaytadan yuklab oling.", memory: "Telefon xotirasi yetmadi. Boshqa ilovalarni yopib, qayta urining.", too_big: "Fayl juda katta.", no_rounds: "Demoda tugagan raund yo'q. O'yin yozuvi to'liq emas.", clip_format: "Bu video ochilmadi. MP4, MOV, WebM yoki MKV fayl tanlang.", clip_codec: "Brauzer bu video turini o'qiy olmaydi. MP4 (H.264) qilib saqlab ko'ring.", no_encoder: "Bu brauzer video yig'a olmaydi. Yangi Chrome da oching." };
-const S = { tab: "games", games: [], game: null, items: [], ids: pref.get("ids", []), M: { tpl: "zarba", format: "v", track: "", title: "", sfx: true, fit: "cover", size: 720, fps: 30, clipVolume: .5, ...pref.get("montage", {}) }, song: null, result: null };
+const S = { tab: "games", games: [], game: null, items: [], ids: pref.get("ids", []), steam: pref.get("steam", ""), M: { tpl: "zarba", format: "v", track: "", title: "", sfx: true, fit: "cover", size: 720, fps: 30, clipVolume: .5, ...pref.get("montage", {}) }, song: null, result: null };
 let stopView = () => {}; const show = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(show.t); show.t = setTimeout(() => t.classList.remove("on"), 3800); };
 const fail = (e) => { console.error(e); show(ERR[e] || ERR[e?.message] || "Bajarilmadi. Sahifani yangilab, qayta urining."); }, guard = (f) => async (...a) => { try { return await f(...a); } catch (e) { if (e !== "canceled") fail(e); } };
 const mapName = (m) => m.replace(/^(de|cs|ar)_/, "").replace(/^./, (c) => c.toUpperCase()), clock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`, when = (t) => t ? new Date(t).toLocaleDateString("ru", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
@@ -26,7 +26,7 @@ function gamesPage() {
   head("Lahza"); const G = S.games.filter((g) => !g.sample).sort((a, b) => (b.date || 0) - (a.date || 0));
   $("#main").innerHTML = `<section class="hero"><canvas aria-hidden="true"></canvas><div><h2>O'yiningizdan montaj</h2></div></section>
     <div class="pad"><p>CS2 demosini tanlang: killar, ace va clutchlar o'zi topiladi. Hammasi bepul va shu telefonning o'zida, fayl hech qayerga yuborilmaydi.</p>
-    <div id="load"></div><div class="btns"><button class="btn main" data-a="pick">Demo faylni ochish</button><button class="btn" data-a="video">O'yin videosini qo'shish</button>${G.length ? "" : '<button class="btn" data-a="sample">Namuna o\'yinni ko\'rish</button>'}</div></div>
+    <div id="load"></div><div class="btns"><button class="btn main" data-a="pick">Demo faylni ochish</button><button class="btn" data-a="steam">${S.steam ? "Steam o'yinlarim" : "Steam akkauntni qo'shish"}</button><button class="btn" data-a="video">O'yin videosini qo'shish</button>${G.length ? "" : '<button class="btn" data-a="sample">Namuna o\'yinni ko\'rish</button>'}</div></div>
     ${G.length ? `<h3>Saqlangan o'yinlar</h3>${G.map(gameRow).join("")}<div class="pad btns"><button class="btn" data-a="auto">Hamma o'yindan eng zo'rlarini yig'ish</button><button class="btn" data-a="sample">Namuna o'yinni ko'rish</button></div>` : '<div class="pad"><button class="btn wide" data-a="tab" data-id="help">Demo faylni qayerdan olaman?</button></div>'}`;
   hero($(".hero canvas"));
 }
@@ -48,6 +48,23 @@ async function loadDemos(files) {
   if (last) { S.tab = "games"; S.game = last; S.mom = null; draw(); if (meIn(last) < 0) whoSheet(); }
 }
 function whoSheet() { const g = S.game; sheet("Siz qaysi o'yinchisiz?", `<p class="pad dim">Bir marta tanlaysiz, keyingi demolarda o'zi topiladi.</p>${[...g.stats].sort((a, b) => b.side - a.side || b.k - a.k).map((s) => `<button class="row" data-a="iam" data-id="${s.p}"><span class="g"><b>${esc(s.name)}</b><span class="sm dim">${s.k} kill, ${s.d} o'lim</span></span></button>`).join("")}`); }
+
+/** Steam: faqat ochiq raqam (SteamID64) saqlanadi. Parol, kalit yoki kod so'ralmaydi. */
+const steamId = (s) => String(s).match(/(?<!\d)7656119\d{10}(?!\d)/)?.[0] || "";
+let install = null; addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); install = e; });
+function steamSheet() {
+  const link = `https://steamcommunity.com/${S.steam ? `profiles/${S.steam}` : "my"}/gcpd/730/?tab=matchhistorypremier`, app = matchMedia("(display-mode:standalone)").matches;
+  sheet("Steam", `<div class="pad"><p>Raqamingiz saqlansa, demolarda o'zingiz avtomatik topilasiz. Parol yoki kod kerak emas, bu yerga yozmang.</p></div>
+    <label class="f"><span>Steam profil havolasi yoki SteamID64</span><input type="text" id="sid" inputmode="url" autocomplete="off" value="${esc(S.steam)}" placeholder="7656119..."></label>
+    <div class="pad"><p class="sm dim">17 xonali raqam Steam da «Account details» sahifasining tepasida turadi. steamcommunity.com/id/... havolasida raqam yo'q, u mos kelmaydi.</p><div class="btns"><button class="btn${S.steam ? "" : " main"}" data-a="steamSave">Saqlash</button>${S.steam ? '<button class="btn" data-a="steamDel">Akkauntni olib tashlash</button>' : ""}</div></div>
+    <h3>O'yinni olish</h3><div class="pad"><ol><li>Pastdagi tugma Steam dagi o'yinlar ro'yxatini ochadi. Steam ga faqat uning o'z sahifasida kiring.</li><li>O'yin yonidagi «Download Replay» ni bosing.</li><li>Yuklangan faylni bosib turib, «Ulashish» dan <b>Lahza</b> ni tanlang. Yoki shu yerda «Demo faylni ochish» ni bosing.</li></ol><div class="btns"><a class="btn main" href="${link}" target="_blank" rel="noopener">Steam o'yinlarimni ochish</a>${app ? "" : `<button class="btn" data-a="install">Lahza ni telefonga o'rnatish</button>`}</div><p class="sm dim">«Ulashish» ro'yxatida Lahza chiqishi uchun u telefonga o'rnatilgan bo'lishi kerak. Demolarni sayt Steam dan o'zi yuklab ololmaydi: Steam boshqa saytlarga bunga ruxsat bermaydi.</p></div>`);
+}
+/** Ulashish orqali kelgan demolar. */
+async function takeShared() {
+  const q = new URLSearchParams(location.search).get("ulash"); if (!q) return; history.replaceState(null, "", location.pathname); const c = await caches.open("lahza-ulash"), F = [];
+  for (const k of await c.keys()) { const r = await c.match(k); F.push(new File([await r.blob()], decodeURIComponent(r.headers.get("x-nom") || "demo.dem"), { lastModified: +r.headers.get("x-vaqt") || Date.now() })); }
+  if (F.length) { try { await loadDemos(F); } finally { await caches.delete("lahza-ulash"); } } else show("Ulashilgan fayl kelmadi. «Demo faylni ochish» orqali tanlang.");
+}
 
 // ------------------------------------------------------------------ bitta o'yin
 function gamePage() {
@@ -160,6 +177,8 @@ function helpPage() {
 const allBest = (n = 6) => pickBest(S.games.filter((g) => !g.sample).flatMap((g) => { const p = meIn(g); return p < 0 ? [] : moments(g, p).map((m) => ({ type: "demo", g, m })); }), n);
 const A = {
   tab: (d) => { S.tab = d.id; if (d.id === "games") S.game = null; S.view = undefined; draw(); }, back: () => { S.game = null; S.view = undefined; draw(); }, closeSheet,
+  steam: steamSheet, steamSave: () => { const id = steamId($("#sid").value); if (!id) return show("17 xonali SteamID64 topilmadi. U 7656119 bilan boshlanadi."); S.ids = [id, ...S.ids.filter((x) => x !== id && x !== S.steam)]; S.steam = id; pref.set("ids", S.ids); pref.set("steam", id); draw(); steamSheet(); show("Saqlandi."); },
+  steamDel: () => { S.ids = S.ids.filter((x) => x !== S.steam); S.steam = ""; pref.set("ids", S.ids); pref.set("steam", ""); closeSheet(); draw(); show("Akkaunt olib tashlandi."); }, install: async () => { if (install) { install.prompt(); install = null; } else show("Chrome menyusidan (⋮) «Bosh ekranga qo'shish» ni tanlang."); },
   pick: async () => loadDemos(await choose("", true)), video: addVideo, sample: async () => { S.sample ||= open(await DB.sample()); if (!S.games.includes(S.sample)) S.games.push(S.sample); S.game = S.sample; S.view = undefined; S.tab = "games"; draw(); },
   demoMontage: async () => { S.sample ||= open(await DB.sample()); const g = S.sample, l = g.stats.flatMap((s) => moments(g, s.p).slice(0, 1).map((m) => ({ type: "demo", g, m }))); const top = pickBest(l, 1)[0].m.p; S.items = pickBest(moments(g, top).map((m) => ({ type: "demo", g, m })), 4); S.tab = "montage"; draw(); },
   game: (d) => { S.tab = "games"; S.game = S.games.find((g) => g.id === d.id); S.view = undefined; draw(); if (meIn(S.game) < 0) whoSheet(); }, iam: (d) => { const g = S.game, p = g.players[+d.id]; if (!g.sample) { S.ids = [...new Set([p.id, ...S.ids])]; pref.set("ids", S.ids); } else g.pick = +d.id; S.view = undefined; closeSheet(); draw(); }, who: whoSheet, see: (d) => { S.view = +d.id; S.gtab = "m"; draw(); },
@@ -177,4 +196,4 @@ addEventListener("dragover", (e) => e.preventDefault()); addEventListener("drop"
 addEventListener("beforeunload", (e) => { if (job) e.preventDefault(); });
 S.games = (await DB.games().catch(() => [])).map((m) => { try { return open(m); } catch (e) { return null; } }).filter(Boolean); draw();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
-window.Lahza = { S, V, moments };
+window.Lahza = { S, V, moments }; guard(takeShared)();
