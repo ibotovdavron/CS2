@@ -2,6 +2,8 @@
 
 CS2 demo tahlil platformasi. Repo ildizidagi Lahza sayti alohida ishlaydi, bu papka unga tegmaydi.
 
+> To'xtatilgan: server uchun mablag' yo'q, ish bepul Lahza saytida davom etadi.
+
 ## Tuzilishi
 
 | Qism | Vazifasi |
