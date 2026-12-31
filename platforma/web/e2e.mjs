@@ -1,0 +1,20 @@
+// Telefon o'lchamida to'liq yo'l: KALIT=<seans> DEMO=<fayl> node e2e.mjs <manzil> <papka>
+import { createRequire } from "node:module"; import fs from "node:fs";
+const { chromium } = createRequire(process.env.PW || import.meta.url)("playwright"), [, , url, out] = process.argv; fs.mkdirSync(out, { recursive: true });
+let bad = 0; const ok = (c, t) => { console.log(c ? "OK  " : "XATO", t); if (!c) bad++; };
+const b = await chromium.launch(), x = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }), p = await x.newPage(), errs = [];
+p.on("pageerror", (e) => errs.push(e.message)); const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), shot = (n) => p.screenshot({ path: `${out}/${n}.png` }), tab = (n) => p.getByRole("tab", { name: n, exact: true }).click();
+await p.goto(url); await p.getByText("Steam orqali kirish").waitFor(); ok(await fits(), "kirish sahifasi sig'adi"); await shot(1);
+const st = await x.request.get(url + "/api/auth/steam", { maxRedirects: 0 }); ok(st.status() === 302 && st.headers().location.startsWith("https://steamcommunity.com/openid/login"), "Steam tugmasi Steam sahifasiga olib boradi");
+await p.selectOption("select", "ru"); ok(await p.getByText("Войти через Steam").isVisible(), "til almashadi"); await p.selectOption("select", "uz");
+await x.addCookies([{ name: "kirish", value: process.env.KALIT, url }]); await p.reload(); await p.getByText("Demo yuklash").waitFor();
+await p.setInputFiles("#demo", { name: "x.dem", mimeType: "application/octet-stream", buffer: Buffer.from("salom") }); await p.getByText("Bu CS2 demo fayli emas.").waitFor(); ok(true, "yaroqsiz faylga tushunarli xabar");
+await p.setInputFiles("#demo", process.env.DEMO); await p.getByRole("link", { name: /Mirage/ }).waitFor({ timeout: 45000 }); ok(await fits(), "demo yuklandi va fonda tahlil bo'ldi"); await shot(2);
+await p.getByRole("link", { name: /Mirage/ }).click(); await p.locator("table").first().waitFor(); ok(await p.locator("tbody tr").count() === 10 && await fits(), "jadvalda 10 o'yinchi"); await shot(3);
+await p.getByRole("button", { name: "ADR", exact: true }).first().click(); const v = (await p.locator("table").first().locator("tbody tr td:nth-child(5)").allTextContents()).map(Number); ok(v.every((a, i) => !i || v[i - 1] >= a), "ADR bo'yicha saralandi: " + v);
+await tab("Raundlar"); await p.getByRole("button", { name: "7", exact: true }).click(); ok(await p.locator("ol li").count() > 4 && await fits(), "raund voqealari"); await shot(4);
+await tab("Duellar"); ok(await p.locator("table").count() === 2 && await fits(), "duellar jadvali"); await shot(5);
+await tab("Momentlar"); ok(/Noscope/.test(await p.locator("main").innerText()) && await fits(), "momentlar"); await shot(6);
+await tab("O'yinchi"); await p.getByText("First Bullet Accuracy").waitFor(); ok(await p.locator("details").count() >= 37 && await p.getByText("Ma'lumot mavjud emas").count() >= 4 && await fits(), `${await p.locator("details").count()} ko'rsatkich, aniqlab bo'lmagani ochiq yozilgan`); await p.getByText("First Bullet Accuracy").click(); await p.getByText("First Bullet Accuracy").scrollIntoViewIfNeeded(); await shot(7);
+p.on("dialog", (d) => d.accept()); await p.getByText("Matchni o'chirish").click(); await p.getByText("Hali match yo'q").waitFor(); ok(true, "match o'chirildi"); ok(!errs.length, "JavaScript xatolari: " + errs.join("; "));
+await b.close(); console.log(bad ? `${bad} xato` : "hammasi o'tdi"); process.exit(bad ? 1 : 0);

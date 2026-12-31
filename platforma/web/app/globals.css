@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@font-face{font-family:Oswald;src:url(/fonts/oswald-latin-wght-normal.woff2);font-weight:200 700;font-display:swap}
+@font-face{font-family:Oswald;src:url(/fonts/oswald-cyrillic-wght-normal.woff2);font-weight:200 700;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+2116;font-display:swap}
+@font-face{font-family:Onest;src:url(/fonts/onest-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+@font-face{font-family:Onest;src:url(/fonts/onest-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+2116;font-display:swap}
+@theme{--color-bg:#1f302b;--color-panel:#294039;--color-line:#4b635b;--color-text:#f1f4ea;--color-dim:#b3c3ba;--color-t:#f0b64a;--color-ct:#7cb8ee;--color-hit:#ff8279;--color-ink:#16221e;--font-sans:Onest,system-ui,sans-serif;--font-head:Oswald,Onest,sans-serif}
+html{background:var(--color-bg);color:var(--color-text);color-scheme:dark;-webkit-text-size-adjust:100%}
+body{font-family:var(--font-sans);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--font-head);font-weight:600;text-wrap:balance}
+:focus-visible{outline:2px solid var(--color-t);outline-offset:2px}
+@utility btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:6px;font-weight:600;cursor:pointer;border:1px solid var(--color-line);&:disabled{opacity:.55;cursor:default}}
+@utility btn-main{background:var(--color-text);color:var(--color-ink);border-color:var(--color-text)}
+@utility field{width:100%;min-height:48px;padding:0 14px;border-radius:6px;border:1px solid var(--color-line);background:var(--color-ink);font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

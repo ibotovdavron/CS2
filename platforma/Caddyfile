@@ -1,0 +1,14 @@
+{$PUBLIC_URL} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header X-Frame-Options DENY
+	request_body {
+		max_size 610MB
+	}
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
