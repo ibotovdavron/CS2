@@ -58,13 +58,16 @@ export function open(m) {
 }
 /** Raund bo'yicha tafsilotlar: ochuvchi duel, ko'p kill, clutch, KAST, qurollar. */
 function detail(g, s, p) {
-  Object.assign(s, { fk: 0, fd: 0, multi: { 2: 0, 3: 0, 4: 0, 5: 0 }, cw: 0, cl: 0, kastN: 0, trades: 0, flash: 0, weapons: {} });
+  Object.assign(s, { fk: 0, fd: 0, multi: { 2: 0, 3: 0, 4: 0, 5: 0 }, cw: 0, cl: 0, kastN: 0, trades: 0, flash: 0, weapons: {}, shots: 0, hits: 0, util: 0, alive: 0, dist: 0 }); let far = 0;
   for (const r of g.rounds) {
     const K = r.kills.filter(real), my = K.filter((e) => e.a === p), die = r.kills.find((e) => e.u === p); if (!r.side[p]) continue;
     if (K[0]?.a === p) s.fk++; if (K[0]?.u === p) s.fd++; if (my.length > 1) s.multi[Math.min(5, my.length)]++; for (const e of my) { s.weapons[e.w] = (s.weapons[e.w] || 0) + 1; if (r.kills.some((x) => x.a === e.u && x.ut === e.at && x.u !== p && e.t - x.t >= 0 && e.t - x.t <= TICK * 5)) s.trades++; }
     const assist = r.kills.some((e) => e.s === p && e.a !== p), traded = die && r.kills.some((x) => x.u === die.a && x.at === die.ut && x.t >= die.t && x.t - die.t <= TICK * 5); if (my.length || assist || !die || die.t > r.end || traded) s.kastN++; if (r.kills.some((e) => e.s === p && e.af)) s.flash++;
+    if (!die || die.t > r.end) s.alive++; for (const e of my) if (e.d) { s.dist += e.d; far++; } let at = -1;
+    for (const e of g.ev) { if (e.t < r.start || e.t > r.stop) continue; if (e.k === "fire" && e.u === p) s.shots++; if (e.k === "hurt" && e.a === p && e.at !== e.ut) { if (/hegrenade|inferno|molotov|incgrenade/.test(e.w)) s.util += e.dmg; else if (!isKnife(e.w) && e.w !== "taser" && e.t !== at) { s.hits++; at = e.t; } } }
     const c = clutch(g, r, p, true); if (c) c.won ? s.cw++ : s.cl++;
   }
+  s.dist = far ? s.dist / far : 0; s.acc = s.shots ? Math.min(100, s.hits / s.shots * 100) : 0;
 }
 /** Duellar: kim kimni necha marta o'ldirgan. */
 export function duels(g) { const n = g.players.length, D = Array.from({ length: n }, () => Array(n).fill(0)); for (const r of g.rounds) for (const e of r.kills) if (real(e)) D[e.a][e.u]++; return D; }
